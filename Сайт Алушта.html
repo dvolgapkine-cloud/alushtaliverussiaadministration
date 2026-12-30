@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LIVE RUSSIA | АЛУШТА — Админ-Панель</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #111827;
+    --panel-alt: #1e293b;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-hover: #0284c7;
+    --accent-glow: rgba(56, 189, 248, 0.25);
+    --danger: #ef4444;
+    --success: #22c55e;
+    --warning: #f59e0b;
+    --border: #1e293b;
+  }
+
+  /* Сезонные темы оформления */
+  body.theme-newyear {
+    --bg: #071324;
+    --panel: #0d1f3a;
+    --panel-alt: #152e52;
+    --accent: #7dd3fc;
+    --accent-hover: #38bdf8;
+    --accent-glow: rgba(125, 211, 252, 0.35);
+    --border: #1e3a63;
+  }
+  body.theme-summer {
+    --bg: #041f2b;
+    --panel: #082f40;
+    --panel-alt: #0e4259;
+    --accent: #06b6d4;
+    --accent-hover: #0891b2;
+    --accent-glow: rgba(6, 182, 212, 0.35);
+    --border: #135573;
+  }
+  body.theme-autumn {
+    --bg: #1c110a;
+    --panel: #29180e;
+    --panel-alt: #3b2214;
+    --accent: #ea580c;
+    --accent-hover: #c2410c;
+    --accent-glow: rgba(234, 88, 12, 0.35);
+    --border: #4d2c19;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    transition: background-color 0.4s ease, color 0.3s ease;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Слой погодных и сезонных эффектов */
+  #theme-effects {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9999;
+    overflow: hidden;
+  }
+
+  .falling-item {
+    position: absolute;
+    top: -40px;
+    user-select: none;
+    animation: fall linear infinite;
+  }
+
+  @keyframes fall {
+    0% { transform: translateY(-40px) rotate(0deg); opacity: 0.9; }
+    100% { transform: translateY(105vh) rotate(360deg); opacity: 0.2; }
+  }
+
+  #sea-waves {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 110px;
+    pointer-events: none;
+    z-index: 9998;
+    overflow: hidden;
+  }
+  body.theme-summer #sea-waves { display: block; }
+  .wave {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 200%;
+    height: 100%;
+    background: linear-gradient(180deg, rgba(6, 182, 212, 0.15) 0%, rgba(14, 165, 233, 0.45) 100%);
+    border-radius: 43%;
+    animation: waveMove 9s infinite linear;
+  }
+  .wave:nth-child(2) {
+    bottom: -15px;
+    opacity: 0.6;
+    animation: waveMove 13s infinite linear reverse;
+  }
+  @keyframes waveMove {
+    0% { transform: translateX(0) rotate(0deg); }
+    50% { transform: translateX(-25%) rotate(2deg); }
+    100% { transform: translateX(-50%) rotate(0deg); }
+  }
+
+  /* Авторизация */
+  #login-screen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .login-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 34px;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 410px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+  }
+  .server-tag {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: var(--accent);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+  .login-box h1 {
+    font-size: 21px;
+    text-align: center;
+    margin-bottom: 22px;
+    color: var(--text);
+  }
+  .login-error {
+    display: none;
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid var(--danger);
+    color: #fca5a5;
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    text-align: center;
+    margin-bottom: 14px;
+  }
+
+  /* Формы и кнопки */
+  .form-group { margin-bottom: 14px; }
+  label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  input, select, textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-glow);
+  }
+  textarea { resize: vertical; min-height: 80px; }
+
+  .btn {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    background: var(--accent);
+    color: #0b1120;
+    transition: all 0.2s;
+  }
+  .btn:hover { background: var(--accent-hover); color: #fff; }
+  .btn-block { width: 100%; padding: 12px; font-size: 14px; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { background: #dc2626; }
+  .btn-success { background: var(--success); color: #052e16; }
+  .btn-success:hover { background: #16a34a; color: #fff; }
+  .btn-warning { background: var(--warning); color: #0b1120; }
+  .btn-secondary { background: var(--panel-alt); color: var(--text); border: 1px solid var(--border); }
+
+  /* Основной интерфейс */
+  #app-screen { display: none; min-height: 100vh; }
+
+  .topbar {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .brand {
+    font-weight: 800;
+    font-size: 17px;
+    color: var(--accent);
+    text-shadow: 0 0 15px var(--accent-glow);
+    letter-spacing: 0.5px;
+  }
+
+  /* Мини-панель тем в шапке (для ГА) */
+  .theme-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--panel-alt);
+    padding: 5px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .theme-bar-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-right: 4px;
+    text-transform: uppercase;
+  }
+  .theme-pill {
+    padding: 5px 10px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: var(--panel);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .theme-pill:hover {
+    border-color: var(--accent);
+  }
+  .theme-pill.active {
+    background: var(--accent);
+    color: #0b1120;
+    font-weight: 700;
+    box-shadow: 0 0 10px var(--accent-glow);
+  }
+
+  .navbar {
+    background: rgba(17, 24, 39, 0.75);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 24px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .nav-btn {
+    padding: 9px 14px;
+    background: var(--panel-alt);
+    border: 1px solid transparent;
+    color: var(--muted);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .nav-btn:hover { color: var(--text); border-color: var(--accent); }
+  .nav-btn.active {
+    background: var(--accent);
+    color: #0b1120;
+    box-shadow: 0 0 15px var(--accent-glow);
+  }
+  .nav-logout {
+    margin-left: auto;
+    background: rgba(239, 68, 68, 0.15);
+    color: #fca5a5;
+    border: 1px solid var(--danger);
+  }
+  .nav-logout:hover { background: var(--danger); color: #fff; }
+
+  .container {
+    max-width: 1320px;
+    margin: 24px auto;
+    padding: 0 20px;
+  }
+
+  .tab-section { display: none; }
+  .tab-section.active { display: block; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+  }
+  .card h2 {
+    font-size: 18px;
+    margin-bottom: 14px;
+    color: var(--accent);
+  }
+  .card h3 {
+    font-size: 15px;
+    margin-bottom: 12px;
+    color: var(--text);
+  }
+
+  .readonly-banner {
+    background: var(--panel-alt);
+    border-left: 3px solid var(--accent);
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  /* Профиль */
+  .profile-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+  }
+  .profile-item {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    padding: 14px;
+    border-radius: 10px;
+  }
+  .profile-item span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .profile-item strong { font-size: 16px; color: var(--text); }
+
+  /* Таблицы */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); background: var(--panel-alt); font-weight: 700; }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--panel-alt);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+  }
+  .badge-inactive {
+    border-color: var(--warning);
+    color: var(--warning);
+  }
+
+  /* Тултип выговоров */
+  .warn-badge {
+    position: relative;
+    display: inline-block;
+    padding: 4px 10px;
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid var(--danger);
+    color: #fca5a5;
+    border-radius: 6px;
+    font-weight: 700;
+    cursor: help;
+  }
+  .warn-badge:hover .warn-tooltip { display: block; }
+  .warn-tooltip {
+    display: none;
+    position: absolute;
+    bottom: 125%;
+    left: 0;
+    width: 260px;
+    background: #090d16;
+    border: 1px solid var(--accent);
+    color: #fff;
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 400;
+    z-index: 100;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+  }
+
+  /* База данных (2 колонки) */
+  .db-layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 20px;
+  }
+  .db-tab-item {
+    padding: 10px 12px;
+    background: var(--panel-alt);
+    border: 1px solid transparent;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+  }
+  .db-tab-item.active {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.12);
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+
+  /* Модальные окна */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 24px;
+    width: 100%;
+    max-width: 440px;
+  }
+  .modal h3 { margin-bottom: 12px; color: var(--accent); }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+
+  @media (max-width: 820px) {
+    .db-layout, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .nav-logout { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div id="theme-effects"></div>
+<div id="sea-waves">
+  <div class="wave"></div>
+  <div class="wave"></div>
+</div>
+
+<!-- ЭКРАН ВХОДА -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="server-tag">LIVE RUSSIA • СЕРВЕР: АЛУШТА</div>
+    <h1>Панель управления администрацией</h1>
+    <div id="login-error" class="login-error">Неверный логин или пароль</div>
+    <div class="form-group">
+      <label>Логин</label>
+      <input type="text" id="login-input" placeholder="Введите логин">
+    </div>
+    <div class="form-group">
+      <label>Пароль</label>
+      <input type="password" id="login-pass" placeholder="Введите пароль">
+    </div>
+    <button class="btn btn-block" onclick="handleLogin()">Войти на сервер Алушта</button>
+  </div>
+</div>
+
+<!-- ОСНОВНОЙ ИНТЕРФЕЙС -->
+<div id="app-screen">
+  <div class="topbar">
+    <div class="brand">LIVE RUSSIA | АЛУШТА ADMIN PANEL</div>
+
+    <!-- ПАНЕЛЬКА С ВКЛЮЧЕНИЕМ СНЕЖИНОК, ОСЕННИХ ЛИСТИКОВ И ЛЕТНЕЙ ТЕМЫ (ДЛЯ ГА) -->
+    <div class="theme-bar ga-only" id="theme-control-panel">
+      <span class="theme-bar-label">Тема:</span>
+      <button class="theme-pill active" id="theme-btn-default" onclick="setTheme('default')">💠 Обычная</button>
+      <button class="theme-pill" id="theme-btn-newyear" onclick="setTheme('newyear')">❄️ Снежинки</button>
+      <button class="theme-pill" id="theme-btn-autumn" onclick="setTheme('autumn')">🍂 Листики</button>
+      <button class="theme-pill" id="theme-btn-summer" onclick="setTheme('summer')">🌊 Летняя</button>
+    </div>
+
+    <div style="font-size: 13px; color: var(--muted);" id="topbar-user-info"></div>
+  </div>
+
+  <div class="navbar">
+    <button class="nav-btn active" onclick="switchTab('profile', this)">Профиль</button>
+    <button class="nav-btn" onclick="switchTab('staff', this)">Действующий Состав</button>
+    <button class="nav-btn" onclick="switchTab('info', this)">Информация для администрации</button>
+    <button class="nav-btn" onclick="switchTab('database', this)">База данных</button>
+    <button class="nav-btn" onclick="switchTab('blacklist', this)">Чёрный список</button>
+    <button class="nav-btn" onclick="switchTab('news', this)">Новости</button>
+    <button class="nav-btn ga-only" onclick="switchTab('accounts', this)">Управление аккаунтами</button>
+    <button class="nav-btn nav-logout" onclick="logout()">Выйти</button>
+  </div>
+
+  <div class="container">
+
+    <!-- ПРОФИЛЬ -->
+    <div id="tab-profile" class="tab-section active">
+      <div class="card">
+        <h2>Информация об аккаунте — LIVE RUSSIA | Алушта</h2>
+        <div class="profile-grid">
+          <div class="profile-item">
+            <span>Проект и Сервер</span>
+            <strong>LIVE RUSSIA | Алушта</strong>
+          </div>
+          <div class="profile-item">
+            <span>Игровой никнейм</span>
+            <strong id="prof-nick">—</strong>
+          </div>
+          <div class="profile-item">
+            <span>Роль на сайте</span>
+            <strong id="prof-role">—</strong>
+          </div>
+          <div class="profile-item">
+            <span>Логин для входа</span>
+            <strong id="prof-login">—</strong>
+          </div>
+          <div class="profile-item">
+            <span>Выговоры в составе</span>
+            <strong id="prof-warns">0 / 3</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ДЕЙСТВУЮЩИЙ СОСТАВ -->
+    <div id="tab-staff" class="tab-section">
+      <div class="card">
+        <h2>Действующий Состав — LIVE RUSSIA | Алушта</h2>
+        <div class="readonly-banner">
+          Режим чтения (управление составом и выговорами доступно только ГА, ЗГА и Куратору по иерархии)
+        </div>
+
+        <div class="senior-only" style="margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border);">
+          <h3>Добавить администратора в состав сервера Алушта</h3>
+          <div class="grid-3">
+            <div class="form-group">
+              <label>Никнейм</label>
+              <input type="text" id="add-staff-nick" placeholder="Nick_Name">
+            </div>
+            <div class="form-group">
+              <label>Должность</label>
+              <select id="add-staff-role">
+                <option value="Заместитель Главного Администратора">Заместитель Главного Администратора</option>
+                <option value="Куратор Администрации">Куратор Администрации</option>
+                <option value="Старший Администратор">Старший Администратор</option>
+                <option value="Администратор">Администратор</option>
+                <option value="Модератор">Модератор</option>
+                <option value="Младший Модератор">Младший Модератор</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Выговоры (Макс. 3)</label>
+              <select id="add-staff-warns">
+                <option value="0">0 / 3</option>
+                <option value="1">1 / 3</option>
+                <option value="2">2 / 3</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-success" onclick="addStaffMember()">Добавить</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Никнейм</th>
+                <th>Роль</th>
+                <th>Выговоры (до 3/3)</th>
+                <th>Управление</th>
+              </tr>
+            </thead>
+            <tbody id="staff-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ИНФОРМАЦИЯ ДЛЯ АДМИНИСТРАЦИИ -->
+    <div id="tab-info" class="tab-section">
+      <div class="card ga-only">
+        <h3>Добавить информацию для администрации (Только для ГА)</h3>
+        <div class="form-group">
+          <label>Заголовок раздела или памятки</label>
+          <input type="text" id="info-title" placeholder="Заголовок">
+        </div>
+        <div class="form-group">
+          <label>Текст информации</label>
+          <textarea id="info-text" placeholder="Введите правила, памятку или важную информацию..."></textarea>
+        </div>
+        <button class="btn" onclick="publishInfo()">Опубликовать информацию</button>
+      </div>
+
+      <div class="card">
+        <h2>Информация для администрации — LIVE RUSSIA | Алушта</h2>
+        <div class="readonly-banner">Режим чтения (заполняется только Главным Администратором)</div>
+        <div id="info-list"></div>
+      </div>
+    </div>
+
+    <!-- БАЗА ДАННЫХ -->
+    <div id="tab-database" class="tab-section">
+      <div class="card">
+        <h2>База данных — LIVE RUSSIA | Алушта</h2>
+        <div class="readonly-banner">Режим чтения (вносить пометки могут только ГА, ЗГА и Куратор Администрации)</div>
+        <div class="db-layout">
+          <div>
+            <div style="display:flex; gap:8px; margin-bottom:12px;">
+              <input type="text" id="db-search" placeholder="Поиск по нику..." oninput="renderDbSidebar()">
+              <button class="btn senior-only" onclick="createDbTabPrompt()">+</button>
+            </div>
+            <div id="db-sidebar-list"></div>
+          </div>
+
+          <div style="background: var(--panel-alt); padding: 18px; border-radius: 10px; border: 1px solid var(--border);">
+            <h3 id="db-selected-title">Выберите вкладку слева</h3>
+            <div id="db-history-list" style="margin: 14px 0;"></div>
+            <div class="senior-only" id="db-add-record-box" style="display:none; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);">
+              <div class="form-group">
+                <label>Добавить запись в историю администратора</label>
+                <input type="text" id="db-record-input" placeholder="Текст записи...">
+              </div>
+              <button class="btn" onclick="addDbHistory()">Записать в историю</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ЧЁРНЫЙ СПИСОК -->
+    <div id="tab-blacklist" class="tab-section">
+      <div class="card ga-only">
+        <h2>Чёрный список — LIVE RUSSIA | Алушта</h2>
+        <h3>Добавить в чёрный список администрации (Только для ГА)</h3>
+        <div class="grid-3">
+          <div class="form-group">
+            <label>Никнейм</label>
+            <input type="text" id="bl-nick" placeholder="Nick_Name">
+          </div>
+          <div class="form-group">
+            <label>Причина</label>
+            <input type="text" id="bl-reason" placeholder="Причина занесения">
+          </div>
+          <div class="form-group">
+            <label>Дата</label>
+            <input type="date" id="bl-date">
+          </div>
+        </div>
+        <button class="btn btn-danger" onclick="addBlacklist()">Добавить в ЧС</button>
+      </div>
+
+      <div class="card">
+        <h2>Список игроков в ЧС администрации — LIVE RUSSIA | Алушта</h2>
+        <div class="readonly-banner">Режим чтения (вносить и выносить из Чёрного списка может только Главный Администратор)</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Никнейм</th>
+                <th>Причина</th>
+                <th>Дата</th>
+                <th>Управление</th>
+              </tr>
+            </thead>
+            <tbody id="bl-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- НОВОСТИ -->
+    <div id="tab-news" class="tab-section">
+      <div class="card senior-only">
+        <h2>Новости сервера — LIVE RUSSIA | Алушта</h2>
+        <h3>Опубликовать новость (Доступно для ГА, ЗГА и Куратора)</h3>
+        <div class="form-group">
+          <label>Заголовок</label>
+          <input type="text" id="news-title" placeholder="Заголовок новости">
+        </div>
+        <div class="form-group">
+          <label>Текст новости</label>
+          <textarea id="news-text" placeholder="Текст объявления..."></textarea>
+        </div>
+        <button class="btn" onclick="publishNews()">Опубликовать</button>
+      </div>
+
+      <div class="card">
+        <h2>Лента новостей сервера — LIVE RUSSIA | Алушта</h2>
+        <div class="readonly-banner">Режим чтения (публиковать новости могут только ГА, ЗГА и Куратор Администрации)</div>
+        <div id="news-list"></div>
+      </div>
+    </div>
+
+    <!-- УПРАВЛЕНИЕ АККАУНТАМИ ГА -->
+    <div id="tab-accounts" class="tab-section">
+      <div class="card">
+        <h2>Управление аккаунтами ГА — LIVE RUSSIA | Алушта</h2>
+        <h3>Создать аккаунт для нового администратора сервера Алушта</h3>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Игровой ник</label>
+            <input type="text" id="acc-nick" placeholder="Nick_Name">
+          </div>
+          <div class="form-group">
+            <label>Логин</label>
+            <input type="text" id="acc-login" placeholder="Логин для входа">
+          </div>
+          <div class="form-group">
+            <label>Пароль</label>
+            <input type="text" id="acc-pass" placeholder="Пароль">
+          </div>
+          <div class="form-group">
+            <label>Роль</label>
+            <select id="acc-role">
+              <option value="Заместитель Главного Администратора">Заместитель Главного Администратора</option>
+              <option value="Куратор Администрации">Куратор Администрации</option>
+              <option value="Старший Администратор">Старший Администратор</option>
+              <option value="Администратор">Администратор</option>
+              <option value="Модератор">Модератор</option>
+              <option value="Младший Модератор">Младший Модератор</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-success" onclick="createAccount()">Создать аккаунт</button>
+      </div>
+
+      <div class="card">
+        <h3>Список аккаунтов</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Никнейм</th>
+                <th>Логин</th>
+                <th>Пароль</th>
+                <th>Роль</th>
+                <th>Действия ГА</th>
+              </tr>
+            </thead>
+            <tbody id="accounts-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- МОДАЛЬНЫЕ ОКНА -->
+<div id="modal-backdrop" class="modal-backdrop">
+  <div class="modal">
+    <h3 id="modal-title">Действие</h3>
+    <p id="modal-subtitle" style="font-size:13px; color:var(--muted); margin-bottom:12px;">Администратор: <strong>—</strong></p>
+    <div id="modal-body"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Отмена</button>
+      <button class="btn" id="modal-confirm-btn">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const INITIAL_DATA = {
+    theme: 'default',
+    accounts: [
+      { id: 1, nick: 'Roman_Rustamov', login: 'Roman_Rustamov', pass: '0752325', role: 'Главный Администратор' }
+    ],
+    staff: [
+      { id: 1, nick: 'Roman_Rustamov', role: 'Главный Администратор', warns: [], inactive: '' }
+    ],
+    db: {
+      'Roman_Rustamov': ['Назначен на пост Главного Администратора сервера Алушта.']
+    },
+    blacklist: [],
+    info: [
+      { id: 1, title: 'Правила администрации сервера Алушта', text: 'Соблюдайте субординацию, вовремя проверяйте жалобы и фиксируйте выдачу наказаний.', date: '2026-12-30' }
+    ],
+    news: [
+      { id: 1, title: 'Запуск обновлённой админ-панели', text: 'Панель управления администрацией LIVE RUSSIA | Алушта успешно запущена.', author: 'Roman_Rustamov', date: '2026-12-30' }
+    ]
+  };
+
+  let state = JSON.parse(localStorage.getItem('lr_alushta_panel_v5')) || INITIAL_DATA;
+  let currentUser = null;
+  let selectedDbNick = null;
+
+  function saveState() {
+    localStorage.setItem('lr_alushta_panel_v5', JSON.stringify(state));
+  }
+
+  function isGA() {
+    return currentUser && currentUser.role === 'Главный Администратор';
+  }
+
+  function isSenior() {
+    if (!currentUser) return false;
+    return ['Главный Администратор', 'Заместитель Главного Администратора', 'Куратор Администрации'].includes(currentUser.role);
+  }
+
+  /* АВТОРИЗАЦИЯ */
+  function handleLogin() {
+    const loginVal = document.getElementById('login-input').value.trim();
+    const passVal = document.getElementById('login-pass').value.trim();
+    const errEl = document.getElementById('login-error');
+
+    const acc = state.accounts.find(a => a.login.toLowerCase() === loginVal.toLowerCase() && a.pass === passVal);
+    if (!acc) {
+      errEl.style.display = 'block';
+      return;
+    }
+    errEl.style.display = 'none';
+    currentUser = acc;
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app-screen').style.display = 'block';
+    document.getElementById('topbar-user-info').textContent = `${acc.nick} • ${acc.role}`;
+    applyPermissions();
+    renderAll();
+  }
+
+  function logout() {
+    currentUser = null;
+    document.getElementById('app-screen').style.display = 'none';
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('login-pass').value = '';
+  }
+
+  function applyPermissions() {
+    document.querySelectorAll('.ga-only').forEach(el => {
+      el.style.display = isGA() ? '' : 'none';
+    });
+    document.querySelectorAll('.senior-only').forEach(el => {
+      el.style.display = isSenior() ? '' : 'none';
+    });
+  }
+
+  function switchTab(tabName, btn) {
+    if (tabName === 'accounts' && !isGA()) return;
+    document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tabName).classList.add('active');
+    if (btn) btn.classList.add('active');
+    renderAll();
+  }
+
+  /* ТЕМЫ ОФОРМЛЕНИЯ */
+  function setTheme(themeName) {
+    if (currentUser && !isGA()) return;
+    state.theme = themeName;
+    saveState();
+    applyThemeVisuals(themeName);
+  }
+
+  function applyThemeVisuals(themeName) {
+    document.body.className = '';
+    if (themeName !== 'default') {
+      document.body.classList.add('theme-' + themeName);
+    }
+
+    document.querySelectorAll('.theme-pill').forEach(b => b.classList.remove('active'));
+    const btn = document.getElementById('theme-btn-' + themeName);
+    if (btn) btn.classList.add('active');
+
+    const fx = document.getElementById('theme-effects');
+    fx.innerHTML = '';
+
+    let symbol = '';
+    let count = 0;
+
+    if (themeName === 'newyear') { symbol = '❄️'; count = 35; }
+    else if (themeName === 'autumn') { symbol = '🍂'; count = 30; }
+    else if (themeName === 'summer') { symbol = '☀️'; count = 10; }
+
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('div');
+      el.className = 'falling-item';
+      el.textContent = symbol;
+      el.style.left = Math.random() * 100 + 'vw';
+      el.style.fontSize = (14 + Math.random() * 16) + 'px';
+      el.style.animationDuration = (5 + Math.random() * 8) + 's';
+      el.style.animationDelay = (Math.random() * 5) + 's';
+      fx.appendChild(el);
+    }
+  }
+
+  /* ПРОФИЛЬ */
+  function renderProfile() {
+    if (!currentUser) return;
+    document.getElementById('prof-nick').textContent = currentUser.nick;
+    document.getElementById('prof-role').textContent = currentUser.role;
+    document.getElementById('prof-login').textContent = currentUser.login;
+    const staffEntry = state.staff.find(s => s.nick === currentUser.nick);
+    const warnsCount = staffEntry ? staffEntry.warns.length : 0;
+    document.getElementById('prof-warns').textContent = `${warnsCount} / 3`;
+  }
+
+  /* ДЕЙСТВУЮЩИЙ СОСТАВ (ГА, ЗГА, Куратор) */
+  function addStaffMember() {
+    if (!isSenior()) return;
+    const nick = document.getElementById('add-staff-nick').value.trim();
+    const role = document.getElementById('add-staff-role').value;
+    const warnNum = parseInt(document.getElementById('add-staff-warns').value, 10);
+    if (!nick) return alert('Введите никнейм!');
+    if (state.staff.some(s => s.nick.toLowerCase() === nick.toLowerCase())) return alert('Администратор уже в составе!');
+
+    const initialWarns = [];
+    for (let i = 0; i < warnNum; i++) {
+      initialWarns.push({ reason: 'Выдан при добавлении в состав', date: new Date().toLocaleDateString('ru-RU') });
+    }
+    state.staff.push({ id: Date.now(), nick, role, warns: initialWarns, inactive: '' });
+    if (!state.db[nick]) state.db[nick] = [`Добавлен в состав (${role}).`];
+    document.getElementById('add-staff-nick').value = '';
+    saveState();
+    renderAll();
+  }
+
+  function renderStaff() {
+    const tbody = document.getElementById('staff-tbody');
+    tbody.innerHTML = '';
+    const seniorAllowed = isSenior();
+
+    state.staff.forEach(s => {
+      const warnTooltip = s.warns.length
+        ? s.warns.map((w, idx) => `${idx + 1}. ${w.reason} (${w.date})`).join('<br>')
+        : 'Выговоров нет';
+
+      const canManageTarget = seniorAllowed && s.role !== 'Главный Администратор';
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>
+          <strong>${s.nick}</strong>
+          ${s.inactive ? `<div style="margin-top:4px;"><span class="badge badge-inactive">Неактив: ${s.inactive}</span></div>` : ''}
+        </td>
+        <td><span class="badge">${s.role}</span></td>
+        <td>
+          <span class="warn-badge">
+            ${s.warns.length} / 3
+            <span class="warn-tooltip">${warnTooltip}</span>
+          </span>
+        </td>
+        <td>
+          ${canManageTarget ? `
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-warning" onclick="openGiveWarnModal(${s.id})">+ Выговор</button>
+              <button class="btn btn-success" onclick="openRemoveWarnModal(${s.id})">- Выговор</button>
+              <button class="btn btn-secondary" onclick="openEditStaffModal(${s.id})">Ред.</button>
+              <button class="btn btn-secondary" onclick="openInactiveModal(${s.id})">Неактив</button>
+              <button class="btn btn-danger" onclick="openDismissModal(${s.id})">Снять</button>
+            </div>
+          ` : `<span style="color:var(--muted); font-size:12px;">Только просмотр</span>`}
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  /* МОДАЛКИ УПРАВЛЕНИЯ СОСТАВОМ */
+  function openModal(title, adminNick, bodyHtml, confirmText, confirmClass, onConfirm) {
+    document.getElementById('modal-title').textContent = title;
+    document.getElementById('modal-subtitle').innerHTML = `Администратор: <strong>${adminNick}</strong>`;
+    document.getElementById('modal-body').innerHTML = bodyHtml;
+    const btn = document.getElementById('modal-confirm-btn');
+    btn.textContent = confirmText;
+    btn.className = 'btn ' + confirmClass;
+    btn.onclick = onConfirm;
+    document.getElementById('modal-backdrop').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modal-backdrop').classList.remove('open');
+  }
+
+  function openGiveWarnModal(id) {
+    if (!isSenior()) return;
+    const s = state.staff.find(x => x.id === id);
+    if (!s) return;
+    openModal(
+      'Выдать выговор',
+      s.nick,
+      `<div class="form-group"><label>Причина (обязательно)</label><input type="text" id="m-warn-reason" placeholder="Укажите причину..."></div>`,
+      'Сохранить',
+      'btn-warning',
+      () => {
+        const reason = document.getElementById('m-warn-reason').value.trim();
+        if (!reason) return alert('Укажите причину!');
+        const date = new Date().toLocaleDateString('ru-RU');
+        s.warns.push({ reason, date });
+        if (!state.db[s.nick]) state.db[s.nick] = [];
+        state.db[s.nick].push(`[${date}] Получил выговор (${s.warns.length}/3) от ${currentUser.nick}: ${reason}`);
+        saveState();
+        closeModal();
+        renderAll();
+      }
+    );
+  }
+
+  function openRemoveWarnModal(id) {
+    if (!isSenior()) return;
+    const s = state.staff.find(x => x.id === id);
+    if (!s || s.warns.length === 0) return alert('У администратора нет выговоров.');
+    openModal(
+      'Снять выговор',
+      s.nick,
+      `<div class="form-group"><label>Причина снятия выговора (обязательно)</label><input type="text" id="m-unwarn-reason" placeholder="Укажите причину..."></div>`,
+      'Снять выговор',
+      'btn-success',
+      () => {
+        const reason = document.getElementById('m-unwarn-reason').value.trim();
+        if (!reason) return alert('Укажите причину!');
+        const date = new Date().toLocaleDateString('ru-RU');
+        s.warns.pop();
+        if (!state.db[s.nick]) state.db[s.nick] = [];
+        state.db[s.nick].push(`[${date}] Снят выговор (${s.warns.length}/3) от ${currentUser.nick}: ${reason}`);
+        saveState();
+        closeModal();
+        renderAll();
+      }
+    );
+  }
+
+  function openDismissModal(id) {
+    if (!isSenior()) return;
+    const s = state.staff.find(x => x.id === id);
+    if (!s) return;
+    openModal(
+      'Снять администратора с поста',
+      s.nick,
+      `<div class="form-group"><label>Причина снятия с должности (обязательно)</label><input type="text" id="m-dismiss-reason" placeholder="Укажите причину..."></div>`,
+      'Подтвердить снятие',
+      'btn-danger',
+      () => {
+        const reason = document.getElementById('m-dismiss-reason').value.trim();
+        if (!reason) return alert('Укажите причину!');
+        const date = new Date().toLocaleDateString('ru-RU');
+        if (!state.db[s.nick]) state.db[s.nick] = [];
+        state.db[s.nick].push(`[${date}] Снят с должности (${s.role}) от ${currentUser.nick}: ${reason}`);
+        state.staff = state.staff.filter(x => x.id !== id);
+        saveState();
+        closeModal();
+        renderAll();
+      }
+    );
+  }
+
+  function openEditStaffModal(id) {
+    if (!isSenior()) return;
+    const s = state.staff.find(x => x.id === id);
+    if (!s) return;
+    const roles = [
+      'Главный Администратор',
+      'Заместитель Главного Администратора',
+      'Куратор Администрации',
+      'Старший Администратор',
+      'Администратор',
+      'Модератор',
+      'Младший Модератор'
+    ];
+    openModal(
+      'Редактировать администратора в составе',
+      s.nick,
+      `
+        <div class="form-group"><label>Игровой Никнейм</label><input type="text" id="m-edit-nick" value="${s.nick}"></div>
+        <div class="form-group"><label>Должность (Роль)</label>
+          <select id="m-edit-role">${roles.map(r => `<option value="${r}" ${r === s.role ? 'selected' : ''}>${r}</option>`).join('')}</select>
+        </div>
+      `,
+      'Сохранить изменения',
+      '',
+      () => {
+        const newNick = document.getElementById('m-edit-nick').value.trim();
+        const newRole = document.getElementById('m-edit-role').value;
+        if (!newNick) return alert('Введите никнейм!');
+        if (newNick !== s.nick && state.db[s.nick]) {
+          state.db[newNick] = state.db[s.nick];
+          delete state.db[s.nick];
+        }
+        s.nick = newNick;
+        s.role = newRole;
+        saveState();
+        closeModal();
+        renderAll();
+      }
+    );
+  }
+
+  function openInactiveModal(id) {
+    if (!isSenior()) return;
+    const s = state.staff.find(x => x.id === id);
+    if (!s) return;
+    openModal(
+      'Отправить администратора в неактив (отпуск)',
+      s.nick,
+      `<div class="form-group"><label>Срок / Причина отпуска (оставьте пустым чтобы снять неактив)</label><input type="text" id="m-inactive-val" value="${s.inactive}" placeholder="Например: до 05.01 (Учёба)"></div>`,
+      'Отметить неактив',
+      'btn-warning',
+      () => {
+        s.inactive = document.getElementById('m-inactive-val').value.trim();
+        saveState();
+        closeModal();
+        renderAll();
+      }
+    );
+  }
+
+  /* ИНФОРМАЦИЯ ДЛЯ АДМИНИСТРАЦИИ */
+  function publishInfo() {
+    if (!isGA()) return;
+    const title = document.getElementById('info-title').value.trim();
+    const text = document.getElementById('info-text').value.trim();
+    if (!title || !text) return alert('Заполните заголовок и текст!');
+    state.info.unshift({ id: Date.now(), title, text, date: new Date().toLocaleDateString('ru-RU') });
+    document.getElementById('info-title').value = '';
+    document.getElementById('info-text').value = '';
+    saveState();
+    renderInfo();
+  }
+
+  function deleteInfo(id) {
+    if (!isGA()) return;
+    state.info = state.info.filter(i => i.id !== id);
+    saveState();
+    renderInfo();
+  }
+
+  function renderInfo() {
+    const list = document.getElementById('info-list');
+    list.innerHTML = state.info.map(i => `
+      <div style="background:var(--panel-alt); padding:16px; border-radius:10px; border:1px solid var(--border); margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="color:var(--accent); font-size:15px;">${i.title}</strong>
+          <div>
+            <span style="font-size:12px; color:var(--muted); margin-right:8px;">${i.date}</span>
+            ${isGA() ? `<button class="btn btn-danger" style="padding:4px 8px; font-size:11px;" onclick="deleteInfo(${i.id})">Удалить</button>` : ''}
+          </div>
+        </div>
+        <p style="font-size:13px; line-height:1.5; white-space:pre-wrap;">${i.text}</p>
+      </div>
+    `).join('') || '<p style="color:var(--muted);">Раздел пока пуст.</p>';
+  }
+
+  /* БАЗА ДАННЫХ (ГА, ЗГА, Куратор) */
+  function createDbTabPrompt() {
+    if (!isSenior()) return;
+    const nick = prompt('Введите никнейм администратора для создания вкладки в БД:');
+    if (!nick || !nick.trim()) return;
+    const clean = nick.trim();
+    if (!state.db[clean]) state.db[clean] = ['Личное дело создано.'];
+    selectedDbNick = clean;
+    saveState();
+    renderDbSidebar();
+    selectDbTab(clean);
+  }
+
+  function renderDbSidebar() {
+    const q = document.getElementById('db-search').value.toLowerCase();
+    const list = document.getElementById('db-sidebar-list');
+    const nicks = Object.keys(state.db).filter(n => n.toLowerCase().includes(q));
+    list.innerHTML = nicks.map(n => `
+      <div class="db-tab-item ${n === selectedDbNick ? 'active' : ''}" onclick="selectDbTab('${n}')">
+        <strong>${n}</strong>
+        <span class="badge">${state.db[n].length}</span>
+      </div>
+    `).join('') || '<p style="color:var(--muted); font-size:12px;">Ничего не найдено</p>';
+  }
+
+  function selectDbTab(nick) {
+    selectedDbNick = nick;
+    renderDbSidebar();
+    document.getElementById('db-selected-title').textContent = `История администратора: ${nick}`;
+    const records = state.db[nick] || [];
+    document.getElementById('db-history-list').innerHTML = records.map((r, idx) => `
+      <div style="padding:8px 12px; background:var(--panel); border-radius:8px; margin-bottom:8px; font-size:13px; border-left:3px solid var(--accent); display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <span>${r}</span>
+        ${isSenior() ? `<button class="btn btn-danger" style="padding:2px 7px; font-size:11px;" onclick="deleteDbRecord('${nick}', ${idx})">×</button>` : ''}
+      </div>
+    `).join('');
+    document.getElementById('db-add-record-box').style.display = (isSenior() && selectedDbNick) ? 'block' : 'none';
+  }
+
+  function deleteDbRecord(nick, idx) {
+    if (!isSenior()) return;
+    state.db[nick].splice(idx, 1);
+    saveState();
+    selectDbTab(nick);
+    renderDbSidebar();
+  }
+
+  function addDbHistory() {
+    if (!isSenior() || !selectedDbNick) return;
+    const val = document.getElementById('db-record-input').value.trim();
+    if (!val) return;
+    const date = new Date().toLocaleDateString('ru-RU');
+    state.db[selectedDbNick].push(`[${date}] (${currentUser.nick}): ${val}`);
+    document.getElementById('db-record-input').value = '';
+    saveState();
+    selectDbTab(selectedDbNick);
+  }
+
+  /* ЧЁРНЫЙ СПИСОК (ТОЛЬКО ГА) */
+  function addBlacklist() {
+    if (!isGA()) return alert('Заполнять ЧС может только Главный Администратор!');
+    const nick = document.getElementById('bl-nick').value.trim();
+    const reason = document.getElementById('bl-reason').value.trim();
+    const date = document.getElementById('bl-date').value || new Date().toISOString().slice(0, 10);
+    if (!nick || !reason) return alert('Укажите никнейм и причину!');
+
+    state.blacklist.unshift({ id: Date.now(), nick, reason, date });
+    document.getElementById('bl-nick').value = '';
+    document.getElementById('bl-reason').value = '';
+    saveState();
+    renderBlacklist();
+  }
+
+  function removeBlacklist(id) {
+    if (!isGA()) return alert('Выносить из ЧС может только Главный Администратор!');
+    state.blacklist = state.blacklist.filter(b => b.id !== id);
+    saveState();
+    renderBlacklist();
+  }
+
+  function renderBlacklist() {
+    const tbody = document.getElementById('bl-tbody');
+    tbody.innerHTML = state.blacklist.map(b => `
+      <tr>
+        <td><strong>${b.nick}</strong></td>
+        <td>${b.reason}</td>
+        <td>${b.date}</td>
+        <td>
+          ${isGA()
+            ? `<button class="btn btn-danger" onclick="removeBlacklist(${b.id})">Вынести из ЧС</button>`
+            : `<span style="color:var(--muted); font-size:12px;">Только ГА</span>`}
+        </td>
+      </tr>
+    `).join('') || '<tr><td colspan="4" style="color:var(--muted); text-align:center;">Чёрный список пуст</td></tr>';
+  }
+
+  /* НОВОСТИ */
+  function publishNews() {
+    if (!isSenior()) return;
+    const title = document.getElementById('news-title').value.trim();
+    const text = document.getElementById('news-text').value.trim();
+    if (!title || !text) return alert('Заполните заголовок и текст новости!');
+    state.news.unshift({
+      id: Date.now(),
+      title,
+      text,
+      author: currentUser.nick,
+      date: new Date().toLocaleDateString('ru-RU')
+    });
+    document.getElementById('news-title').value = '';
+    document.getElementById('news-text').value = '';
+    saveState();
+    renderNews();
+  }
+
+  function renderNews() {
+    const list = document.getElementById('news-list');
+    list.innerHTML = state.news.map(n => `
+      <div style="background:var(--panel-alt); padding:16px; border-radius:10px; border:1px solid var(--border); margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <strong style="color:var(--accent); font-size:15px;">${n.title}</strong>
+          <span style="font-size:12px; color:var(--muted);">${n.date} • ${n.author}</span>
+        </div>
+        <p style="font-size:13px; line-height:1.5; white-space:pre-wrap;">${n.text}</p>
+      </div>
+    `).join('');
+  }
+
+  /* УПРАВЛЕНИЕ АККАУНТАМИ ГА */
+  function createAccount() {
+    if (!isGA()) return;
+    const nick = document.getElementById('acc-nick').value.trim();
+    const login = document.getElementById('acc-login').value.trim();
+    const pass = document.getElementById('acc-pass').value.trim();
+    const role = document.getElementById('acc-role').value;
+    if (!nick || !login || !pass) return alert('Заполните все поля!');
+    if (state.accounts.some(a => a.login.toLowerCase() === login.toLowerCase())) return alert('Такой логин уже занят!');
+
+    state.accounts.push({ id: Date.now(), nick, login, pass, role });
+    if (!state.staff.some(s => s.nick.toLowerCase() === nick.toLowerCase())) {
+      state.staff.push({ id: Date.now() + 1, nick, role, warns: [], inactive: '' });
+    }
+    if (!state.db[nick]) state.db[nick] = [`Создан аккаунт (${role}).`];
+
+    document.getElementById('acc-nick').value = '';
+    document.getElementById('acc-login').value = '';
+    document.getElementById('acc-pass').value = '';
+    saveState();
+    renderAll();
+  }
+
+  function deleteAccount(id) {
+    if (!isGA()) return;
+    const acc = state.accounts.find(a => a.id === id);
+    if (!acc || acc.nick === 'Roman_Rustamov' || acc.id === currentUser.id) return;
+    if (!confirm(`Удалить аккаунт ${acc.nick}?`)) return;
+    state.accounts = state.accounts.filter(a => a.id !== id);
+    saveState();
+    renderAccounts();
+  }
+
+  function openEditAccountModal(id) {
+    if (!isGA()) return;
+    const acc = state.accounts.find(a => a.id === id);
+    if (!acc) return;
+    const roles = [
+      'Главный Администратор',
+      'Заместитель Главного Администратора',
+      'Куратор Администрации',
+      'Старший Администратор',
+      'Администратор',
+      'Модератор',
+      'Младший Модератор'
+    ];
+    openModal(
+      'Изменить данные аккаунта — Алушта',
+      acc.nick,
+      `
+        <div class="form-group"><label>Игровой Никнейм</label><input type="text" id="m-acc-nick" value="${acc.nick}"></div>
+        <div class="form-group"><label>Логин</label><input type="text" id="m-acc-login" value="${acc.login}"></div>
+        <div class="form-group"><label>Пароль</label><input type="text" id="m-acc-pass" value="${acc.pass}"></div>
+        <div class="form-group"><label>Роль</label>
+          <select id="m-acc-role">${roles.map(r => `<option value="${r}" ${r === acc.role ? 'selected' : ''}>${r}</option>`).join('')}</select>
+        </div>
+      `,
+      'Сохранить',
+      '',
+      () => {
+        const nick = document.getElementById('m-acc-nick').value.trim();
+        const login = document.getElementById('m-acc-login').value.trim();
+        const pass = document.getElementById('m-acc-pass').value.trim();
+        const role = document.getElementById('m-acc-role').value;
+        if (!nick || !login || !pass) return alert('Заполните все поля!');
+        acc.nick = nick;
+        acc.login = login;
+        acc.pass = pass;
+        acc.role = role;
+        saveState();
+        closeModal();
+        renderAll();
+      }
+    );
+  }
+
+  function renderAccounts() {
+    if (!isGA()) return;
+    const tbody = document.getElementById('accounts-tbody');
+    tbody.innerHTML = state.accounts.map(a => {
+      const protectedAcc = a.nick === 'Roman_Rustamov' || a.id === currentUser.id;
+      return `
+        <tr>
+          <td><strong>${a.nick}</strong></td>
+          <td>${a.login}</td>
+          <td><code>${a.pass}</code></td>
+          <td><span class="badge">${a.role}</span></td>
+          <td>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-secondary" onclick="openEditAccountModal(${a.id})">Изменить</button>
+              ${protectedAcc
+                ? `<span style="color:var(--muted); font-size:12px; align-self:center;">Защищён</span>`
+                : `<button class="btn btn-danger" onclick="deleteAccount(${a.id})">Удалить</button>`}
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderAll() {
+    applyPermissions();
+    renderProfile();
+    renderStaff();
+    renderInfo();
+    renderDbSidebar();
+    if (selectedDbNick && state.db[selectedDbNick]) {
+      selectDbTab(selectedDbNick);
+    }
+    renderBlacklist();
+    renderNews();
+    renderAccounts();
+  }
+
+  applyThemeVisuals(state.theme);
+</script>
+</body>
+</html>
